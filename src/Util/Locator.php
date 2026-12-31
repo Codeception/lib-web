@@ -12,6 +12,7 @@ use InvalidArgumentException;
 use Symfony\Component\CssSelector\CssSelectorConverter;
 use Symfony\Component\CssSelector\Exception\ParseException;
 use Symfony\Component\CssSelector\XPath\Translator;
+use Throwable;
 
 use function abs;
 use function class_exists;
@@ -183,7 +184,8 @@ class Locator
      * ```php
      * <?php
      * Locator::isXPath('#user .hello') => false
-     * Locator::isXPath('body') => false
+     * Locator::isXPath('//*[') => false
+     * Locator::isXPath('body') => true
      * Locator::isXPath('//body/p/user') => true
      * ```
      */
@@ -191,7 +193,11 @@ class Locator
     {
         $domDocument = new DOMDocument('1.0', 'UTF-8');
         $domxPath = new DOMXPath($domDocument);
-        return @$domxPath->evaluate($locator, $domDocument) !== false;
+        try {
+            return @$domxPath->evaluate($locator, $domDocument) !== false;
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     public static function isPrecise(WebDriverBy|array|string $locator): bool

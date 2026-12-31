@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Codeception\Util;
 
 use Codeception\Util\Locator;
+use ErrorException;
 use Facebook\WebDriver\WebDriverBy;
 use PHPUnit\Framework\TestCase;
 use SimpleXMLElement;
@@ -50,6 +51,25 @@ class LocatorTest extends TestCase
         $this->assertTrue(Locator::isXPath("//hr[@class='edge' and position()=1]"));
         $this->assertFalse(Locator::isXPath("and position()=1]"));
         $this->assertTrue(Locator::isXPath('//table[parent::div[@class="pad"] and not(@id)]//a'));
+        $this->assertTrue(Locator::isXPath('//body/p/user'));
+        $this->assertTrue(Locator::isXPath('body'));
+        $this->assertFalse(Locator::isXPath('#user .hello'));
+        $this->assertFalse(Locator::isXPath('//*['));
+        $this->assertFalse(Locator::isXPath('a[href'));
+        $this->assertFalse(Locator::isXPath(''));
+    }
+
+    public function testIsXPathReturnsFalseWithThrowingErrorHandler()
+    {
+        set_error_handler(static function (int $severity, string $message, string $file, int $line): bool {
+            throw new ErrorException($message, 0, $severity, $file, $line);
+        });
+        try {
+            $this->assertFalse(Locator::isXPath('//*['));
+            $this->assertFalse(Locator::isXPath(''));
+        } finally {
+            restore_error_handler();
+        }
     }
 
     public function testIsId()
